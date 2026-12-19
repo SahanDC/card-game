@@ -162,20 +162,37 @@ button.card { cursor: pointer; background: #fff; }
 button.card:hover { background: #fff; }
 .card.disabled { filter: brightness(.55); }
 
-/* Hand: cards pop up on hover */
-#hand { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; padding: 26px 0 12px; }
-#hand .card { transition: transform .18s cubic-bezier(.3,1.6,.5,1), box-shadow .18s, filter .18s; }
+/* Hand: a fan of overlapping cards, like holding them. Each card gets --rot (tilt)
+   and --arc (drop toward the ends) from the page. Uses the separate translate/rotate/scale
+   properties so hover, deal and slide animations (which use transform) all combine. */
+#hand {
+  display: flex; justify-content: center; align-items: flex-end;
+  padding: 34px 0 14px; min-height: 120px;
+}
+#hand .card {
+  transform-origin: 50% 100%;
+  rotate: var(--rot, 0deg);
+  translate: 0 var(--arc, 0px);
+  transition: translate .18s cubic-bezier(.3,1.6,.5,1), scale .18s, box-shadow .18s, filter .18s;
+  box-shadow: -2px 2px 6px #0006;
+}
 @media (hover: hover) {
   #hand .card:hover {
-    transform: translateY(-24px) scale(1.15); z-index: 5;
+    translate: 0 calc(var(--arc, 0px) - 30px); scale: 1.1; z-index: 5;
     box-shadow: 0 14px 24px #000a;
   }
   #hand .card.trump:hover { box-shadow: 0 0 0 2px #f0c24b, 0 14px 24px #000a, 0 0 22px #f0c24b; }
-  #hand .card.disabled:hover { transform: translateY(-6px); }
+  #hand .card.disabled:hover { translate: 0 calc(var(--arc, 0px) - 8px); scale: 1; }
 }
-#hand.my-turn .card:not(.disabled) { animation: nudge 2.5s ease-in-out infinite; }
+/* Touch: first tap lifts a card, second tap plays it. */
+#hand .card.selected {
+  translate: 0 calc(var(--arc, 0px) - 34px); scale: 1.08; z-index: 6;
+  box-shadow: 0 0 0 3px #fff, 0 0 20px #fff9, 0 14px 24px #000a;
+}
+#hand.my-turn .card:not(.disabled):not(.selected) { animation: nudge 2.5s ease-in-out infinite; }
 #hand.my-turn .card:not(.disabled):hover { animation: none; }
 @keyframes nudge { 50% { transform: translateY(-4px); } }
+.tap-hint { font-size: .8rem; opacity: .85; }
 
 /* Deal animation: cards slide in from the dealer's pile in the middle */
 .dealing { animation: dealIn .45s cubic-bezier(.2,.8,.3,1) backwards; }
@@ -243,11 +260,11 @@ button.suit:hover:not(:disabled) { background: #fff; transform: translateY(-3px)
 #log li.round-start { border-bottom: 2px solid #f0c24b66; color: #f0c24b; padding-bottom: 8px; margin-bottom: 4px; }
 #log li:first-child { animation: fadeUp .3s ease-out; }
 
-/* Bigger cards in your own hand. Card size is set as if 8 fill one row (up to 102px);
-   with more cards (--n, set by the page) they overlap like a fan to stay on one row. */
+/* Big cards in your hand (about a quarter of a phone's width, up to 120px).
+   They always overlap by at least a third, and more when needed to fit one row (--n = cards). */
 #hand {
   --avail: calc(min(100vw, 920px) - 32px);
-  --w: clamp(36px, calc((var(--avail) - 7 * 8px) / 8), 102px);
+  --w: clamp(64px, 26vw, 120px);
   gap: 0; flex-wrap: nowrap;
 }
 #hand .card {
@@ -255,7 +272,7 @@ button.suit:hover:not(:disabled) { background: #fff; transform: translateY(-3px)
   height: auto; aspect-ratio: 74 / 106; padding: 4px; border-radius: 9px;
 }
 #hand .card + .card {
-  margin-left: min(8px, calc((var(--avail) - var(--n, 8) * var(--w)) / (var(--n, 8) - 1)));
+  margin-left: min(calc(var(--w) * -0.36), calc((var(--avail) - var(--n, 8) * var(--w)) / (var(--n, 8) - 1)));
 }
 
 /* ---------- 4-player table (Omi) ---------- */
@@ -413,16 +430,72 @@ button.nav:hover:not(:disabled) { background: #f0c24b; color: #222; }
   button.nav { width: 38px; height: 38px; font-size: 1.6rem; }
   .win-arrow span { font-size: 46px; top: -28px; }
 }
+/* Keep the fixed Leave / ⚙ buttons from covering the top bar on narrower screens. */
+@media (max-width: 1100px) {
+  body.in-room #app { padding-top: 64px; }
+}
+
+/* ---------- Phones ---------- */
 @media (max-width: 600px) {
-  #board { grid-template-columns: 1fr 1fr; }
+  #app { padding: 10px 10px 0; }
+  body.in-room #app { padding-top: 58px; }
+  #leaveBtn, #settingsBtn { top: 8px; height: 40px; }
+  #settingsBtn { width: 40px; right: 8px; }
+  #leaveBtn { left: 8px; padding: 0 14px; }
+  #leaveBtn .lbl { display: none; }
+  /* Leave room for the tilted end cards so nothing spills off the screen sideways */
+  html, body { overflow-x: clip; }
+  #hand { --avail: calc(100vw - 76px); }
+
+  /* Compact top bar */
+  #topbar { font-size: .78rem; gap: 2px 10px; padding: 6px 8px; }
+  #topbar .tb-target { display: none; }
+  .trump-pill { padding: 1px 10px; }
+  .trump-pill .big { font-size: 1.25rem; }
+
+  /* Compact player boxes */
+  #board { grid-template-columns: 1fr 1fr; gap: 8px; min-height: 0; }
   #mid { grid-column: 1 / -1; grid-row: 2; }
-  #board.four { grid-template-areas: "top top" "left right" "trick trick"; }
-  #trick { height: 210px; }
-  #trick.four { height: 260px; }
+  .pbox { padding: 6px 8px; gap: 6px; }
+  .pname { font-size: .85rem; margin-bottom: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .pstats { font-size: .75rem; margin-top: 2px; }
+  .badge { font-size: .65rem; padding: 1px 5px; }
+  .own { display: none; }
+  .ptricks { min-width: 46px; padding: 3px 6px; }
+  .pt-num { font-size: 1.5rem; }
+  .pt-of { font-size: .8rem; }
+  .pt-label { font-size: .55rem; }
+  .backs { margin-top: 4px; padding-left: 14px; }
+  .back { width: 22px; height: 32px; margin-left: -15px; }
+  #me { max-width: none; }
+
+  /* Cards on the table */
   .card { width: 52px; height: 75px; padding: 2px; }
+  #trick { height: 190px; }
+  .slot-left, .slot-right { top: 24px; }
   .slot-bottom { left: calc(50% - 26px); }
-  .trump-mark { font-size: 90px; width: 130px; height: 130px; left: calc(50% - 65px); top: calc(50% - 75px); }
-  .hwin { font-size: .75rem; }
+  .trump-mark { font-size: 80px; width: 120px; height: 120px; left: calc(50% - 60px); top: calc(50% - 64px); }
+
+  /* Omi: partner on top, opponents in narrow columns either side of the table */
+  #board.four { grid-template-columns: 27% 1fr 27%; grid-template-areas: "top top top" "left trick right"; gap: 6px; }
+  #board.four #oppTop { max-width: 230px; }
+  #board.four #oppLeft .pbox, #board.four #oppRight .pbox { flex-direction: column; align-items: stretch; }
+  #board.four #oppLeft .ptricks, #board.four #oppRight .ptricks { display: flex; align-items: baseline; justify-content: center; gap: 4px; }
+  #trick.four { height: 215px; }
+  #board.four .backs { display: none; }
+  #trick.four .slot-top { left: calc(50% - 26px); }
+  #trick.four .slot-left { left: 0; top: calc(50% - 38px); }
+  #trick.four .slot-right { right: 0; top: calc(50% - 38px); }
+
+  /* Your hand stays at the bottom of the screen */
+  #hand {
+    position: sticky; bottom: 0; z-index: 4; margin: 0 -10px; padding: 30px 10px 30px;
+    background: linear-gradient(to top, #000a, #0006 70%, transparent);
+  }
+  #actions { margin: 4px 0; min-height: 0; }
+  #actions .msg { font-size: .9rem; }
+  #below { padding-bottom: 12px; }
+  #historyBtn, #logBtn { padding: 9px 12px; font-size: .9rem; }
 }
 
 @media (prefers-reduced-motion: reduce) {

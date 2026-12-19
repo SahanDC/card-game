@@ -92,6 +92,7 @@ function name() {
 function show(screen) {
   for (const s of ['home', 'lobby', 'table']) $(s).classList.toggle('hidden', s !== screen);
   $('leaveBtn').classList.toggle('hidden', screen === 'home');
+  document.body.classList.toggle('in-room', screen !== 'home');
 }
 
 function toast(msg) {
@@ -130,6 +131,26 @@ const seenTrickCards = new Set(); // "round:seat:card"
 let collect = { key: null, start: 0 }; // trick currently being swept to its winner
 let deal = { round: null, start: 0, animate: false };
 let sortTimer = null;
+// Touch screens: the first tap lifts a card, a second tap plays it (cards overlap, so this avoids mis-taps).
+const TOUCH = matchMedia('(hover: none)').matches;
+let selectedCard = null;
+function turnMsg() {
+  if (!TOUCH) return '<b>Your turn</b> — play a card.';
+  return selectedCard
+    ? '<b>Your turn</b> — <span class="tap-hint">tap the raised card again to play it</span>'
+    : '<b>Your turn</b> — tap a card';
+}
+
+function tapCard(card) {
+  if (TOUCH && selectedCard !== card) {
+    selectedCard = card;
+    for (const el of $('hand').children) el.classList.toggle('selected', el.dataset.card === card);
+    renderActions();
+    return;
+  }
+  selectedCard = null;
+  socket.emit('play', card);
+}
 let prevTricks = [0, 0, 0];
 const SORT_PAUSE = 400; // pause after the last card lands, before sorting
 const COLLECT_DELAY = 950;
@@ -644,7 +665,7 @@ function renderTable() {
     ? `<span class="team-score"><b class="us">Us ${s.teamScores[teamOf(me)]}</b> · <b class="them">Them ${s.teamScores[1 - teamOf(me)]}</b></span>`
     : '';
   const bonus = teams && s.bonus ? `<span class="bonus-pill">Draw bonus +${s.bonus}</span>` : '';
-  $('topbar').innerHTML = `<span class="mode-tag">${s.mode.name}</span><span>Room <b>${s.code}</b></span><span>Round ${s.round}</span>${teamScore}<span>${statusTxt}</span>${trumpPill(s)}${bonus}<span>First to ${s.target}</span>`;
+  $('topbar').innerHTML = `<span class="mode-tag">${s.mode.name}</span><span>Room <b>${s.code}</b></span><span>Round ${s.round}</span>${teamScore}<span>${statusTxt}</span>${trumpPill(s)}${bonus}<span class="tb-target">First to ${s.target}</span>`;
 
   $('board').classList.toggle('four', n === 4);
   $('trick').classList.toggle('four', n === 4);
@@ -676,16 +697,25 @@ function renderTable() {
     const earlier = new Set(s.dealOrder.slice(0, deal.fromIndex));
     order = [...s.hand.filter((c) => earlier.has(c)), ...s.dealOrder.slice(deal.fromIndex).filter((c) => s.hand.includes(c))];
   }
-  for (const card of order) {
+  if (!myTurnToPlay || !s.hand.includes(selectedCard)) selectedCard = null;
+  const count = order.length;
+  const mid = (count - 1) / 2;
+  const tilt = Math.min(5, 34 / Math.max(count, 1)); // degrees between neighbours
+  const drop = count > 10 ? 0.9 : 1.6; // how fast the ends of the fan dip (px)
+  order.forEach((card, i) => {
     const legal = s.legal.includes(card);
     const el = cardEl(card, {
-      onClick: myTurnToPlay ? () => socket.emit('play', card) : undefined,
+      onClick: myTurnToPlay ? () => tapCard(card) : undefined,
       disabled: myTurnToPlay && !legal,
       trump: s.trump,
     });
+    const d = i - mid;
+    el.style.setProperty('--rot', `${(d * tilt).toFixed(2)}deg`);
+    el.style.setProperty('--arc', `${(d * d * drop).toFixed(1)}px`);
+    if (card === selectedCard) el.classList.add('selected');
     if (noPlaysYet) animateDeal(el, me, s.dealOrder.indexOf(card));
     hand.append(el);
-  }
+  });
   // Slide cards that changed position (sorting, or closing the gap after a play).
   if (!REDUCED_MOTION) {
     for (const el of hand.children) {
@@ -782,12 +812,12 @@ function renderActions() {
   } else if (s.phase === 'playing' && isTeams(s)) {
     const us = teamOf(me);
     const t = [s.tricks[0] + s.tricks[2], s.tricks[1] + s.tricks[3]];
-    msg(s.turn === me ? '<b>Your turn</b> — play a card.' : `Waiting for ${s.seats[s.turn].name}…`);
+    msg(s.turn === me ? turnMsg() : `Waiting for ${s.seats[s.turn].name}…`);
     msg(`Tricks — <b class="us">Us ${t[us]}</b> · <b class="them">Them ${t[1 - us]}</b> (5 wins)`);
   } else if (s.phase === 'playing') {
     const need = s.highBid;
     const got = s.tricks[s.declarer];
-    msg(s.turn === me ? '<b>Your turn</b> — play a card.' : `Waiting for ${s.seats[s.turn].name}…`);
+    msg(s.turn === me ? turnMsg() : `Waiting for ${s.seats[s.turn].name}…`);
     msg(`${s.seats[s.declarer].name}: ${got}/${need} tricks`);
   } else if (s.phase === 'roundEnd' || s.phase === 'gameOver') {
     const r = s.roundResult;
