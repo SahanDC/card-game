@@ -1,6 +1,6 @@
 services:
   - type: web
-    name: five-of-eight
+    name: tricky-trumps
     runtime: node
     plan: free
     buildCommand: npm install

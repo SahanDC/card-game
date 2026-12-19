@@ -56,10 +56,9 @@ function rulesFor(id, target) {
 
 function renderHome() {
   const m = MODES[home.mode];
-  $('homeTitle').textContent = m.name;
-  $('homeSub').textContent = m.teams
+  $('homeSub').innerHTML = `<b>${m.name}</b> · ` + (m.teams
     ? `4 players in 2 teams · ${m.deck} cards · first team to ${home.target} points`
-    : `3 players · ${m.deck} cards · first to ${home.target} points`;
+    : `3 players · ${m.deck} cards · first to ${home.target} points`);
   for (const b of document.querySelectorAll('.mode-card')) {
     const on = b.dataset.mode === home.mode;
     b.classList.toggle('selected', on);
@@ -157,7 +156,7 @@ const BACKS = {
 };
 
 function backSvgUrl([c1, c2]) {
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 174"><defs><pattern id="p" width="10" height="10" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="10" height="10" fill="${c1}"/><rect width="5" height="10" fill="${c2}"/></pattern></defs><rect x="1" y="1" width="118" height="172" rx="8" fill="#fff" stroke="#999"/><rect x="7" y="7" width="106" height="160" rx="5" fill="url(#p)"/><rect x="7" y="7" width="106" height="160" rx="5" fill="none" stroke="#fff" stroke-width="2"/><ellipse cx="60" cy="87" rx="22" ry="30" fill="#fff" opacity=".9"/><text x="60" y="97" font-family="Georgia, serif" font-size="28" text-anchor="middle" fill="${c1}">5/8</text></svg>`;
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 174"><defs><pattern id="p" width="10" height="10" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="10" height="10" fill="${c1}"/><rect width="5" height="10" fill="${c2}"/></pattern></defs><rect x="1" y="1" width="118" height="172" rx="8" fill="#fff" stroke="#999"/><rect x="7" y="7" width="106" height="160" rx="5" fill="url(#p)"/><rect x="7" y="7" width="106" height="160" rx="5" fill="none" stroke="#fff" stroke-width="2"/><ellipse cx="60" cy="87" rx="22" ry="30" fill="#fff" opacity=".9"/><text x="60" y="97" font-family="Georgia, serif" font-size="28" text-anchor="middle" fill="${c1}">TT</text></svg>`;
   return `url("data:image/svg+xml,${encodeURIComponent(svg)}")`;
 }
 

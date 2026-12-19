@@ -1,7 +1,7 @@
 {
-  "name": "five-of-eight",
+  "name": "tricky-trumps",
   "version": "1.0.0",
-  "description": "3-player online bidding card game (A K Q J 10 9, first to 10 points)",
+  "description": "Tricky Trumps: online trick-taking card games (Five of Eight, Seven of Twelve, Omi)",
   "main": "server.js",
   "private": true,
   "scripts": {

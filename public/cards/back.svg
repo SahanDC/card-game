@@ -9,5 +9,5 @@
   <rect x="7" y="7" width="106" height="160" rx="5" fill="url(#p)"/>
   <rect x="7" y="7" width="106" height="160" rx="5" fill="none" stroke="#fff" stroke-width="2"/>
   <ellipse cx="60" cy="87" rx="22" ry="30" fill="#fff" opacity=".9"/>
-  <text x="60" y="97" font-family="Georgia, serif" font-size="28" text-anchor="middle" fill="#9c2b2b">5/8</text>
+  <text x="60" y="97" font-family="Georgia, serif" font-size="28" text-anchor="middle" fill="#9c2b2b">TT</text>
 </svg>

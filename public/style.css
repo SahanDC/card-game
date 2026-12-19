@@ -319,6 +319,17 @@ select { padding: 10px 12px; border-radius: 8px; border: 1px solid #0006; font-s
 .next-options input { width: 64px; padding: 6px 8px; }
 .next-options select { padding: 6px 8px; }
 .mode-tag { font-weight: 700; color: #f0c24b; }
+.brand { letter-spacing: .5px; }
+.brand-suits { font-size: .8em; margin-right: 4px; }
+.brand .redtxt { color: #e53935; }
+.mode-summary { margin: 0; font-size: .9rem; }
+#home { max-width: 520px; }
+.mode-card { padding: 10px 12px; }
+.mode-desc { white-space: nowrap; }
+@media (max-width: 520px) {
+  .mode-picker { grid-template-columns: 1fr; }
+  .mode-desc { white-space: normal; }
+}
 #replay {
   border: none; border-radius: 16px; padding: 14px 16px 16px; color: #f2f2ea;
   background: radial-gradient(ellipse at 50% 40%, var(--felt1, #2f9a63), var(--felt3, #0f4129));

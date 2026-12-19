@@ -1,6 +1,8 @@
-# Five of Eight · Seven of Twelve
+# Tricky Trumps
 
-Online bidding card games for 3 players. Bid how many tricks you can take, then play alone against the other two. The points needed to win can be set from 3 to 50 (default 10).
+Online trick-taking card games: **Five of Eight**, **Seven of Twelve** and **Omi**.
+
+Five of Eight and Seven of Twelve are bidding games for 3 players. Bid how many tricks you can take, then play alone against the other two. The points needed to win can be set from 3 to 50 (default 10).
 
 | Mode | Cards | Hand | Deal | Bids | Make it | Go down |
 |---|---|---|---|---|---|---|
