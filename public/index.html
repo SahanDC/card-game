@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Five of Eight · Seven of Twelve · Omi</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>♠</text></svg>" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div id="bg" aria-hidden="true"><div class="glow"></div></div>
+  <main id="app">
+    <section id="home" class="screen">
+      <h1 id="homeTitle">Five of Eight</h1>
+      <p class="sub" id="homeSub"></p>
+      <div class="mode-picker" role="radiogroup" aria-label="Game mode">
+        <button class="mode-card" data-mode="5of8" role="radio">
+          <span class="mode-name">Five of Eight</span>
+          <span class="mode-desc">24 cards · A to 9<br />8 each · bid 5–8</span>
+        </button>
+        <button class="mode-card" data-mode="7of12" role="radio">
+          <span class="mode-name">Seven of Twelve</span>
+          <span class="mode-desc">36 cards · A to 6<br />12 each · bid 7–12</span>
+        </button>
+        <button class="mode-card" data-mode="omi" role="radio">
+          <span class="mode-name">Omi</span>
+          <span class="mode-desc">4 players · 2 teams<br />32 cards · 8 each</span>
+        </button>
+      </div>
+      <label class="target-row">Points to win
+        <span class="stepper">
+          <button type="button" class="step" data-step="-1" aria-label="Fewer points">−</button>
+          <input id="target" type="number" min="3" max="50" value="10" />
+          <button type="button" class="step" data-step="1" aria-label="More points">+</button>
+        </span>
+      </label>
+      <label>Your name <input id="name" maxlength="16" placeholder="Your name" /></label>
+      <button id="quick" class="primary">Play vs 2 bots</button>
+      <button id="create">Create room for friends</button>
+      <div class="row">
+        <input id="code" maxlength="4" placeholder="CODE" />
+        <button id="join">Join room</button>
+      </div>
+      <details class="rules">
+        <summary>Rules</summary>
+        <ol id="rulesList"></ol>
+      </details>
+    </section>
+
+    <section id="lobby" class="screen hidden">
+      <h2>Room <span id="lobbyCode" class="code"></span></h2>
+      <p class="sub">Share this link: <a id="shareLink" href="#"></a></p>
+      <div class="lobby-options">
+        <label>Game
+          <select id="lobbyMode">
+            <option value="5of8">Five of Eight</option>
+            <option value="7of12">Seven of Twelve</option>
+            <option value="omi">Omi (4 players)</option>
+          </select>
+        </label>
+        <label>Points to win <input id="lobbyTarget" type="number" min="3" max="50" /></label>
+      </div>
+      <ul id="seatList"></ul>
+      <button id="addBot">Add bot</button>
+      <button id="start" class="primary">Start game</button>
+      <button id="leave" class="link">Leave</button>
+    </section>
+
+    <section id="table" class="screen hidden">
+      <header id="topbar"></header>
+      <div id="board">
+        <div class="opp" id="oppLeft"></div>
+        <div id="mid">
+          <div class="opp" id="oppTop"></div>
+          <div id="trick"></div>
+        </div>
+        <div class="opp" id="oppRight"></div>
+      </div>
+      <div id="actions"></div>
+      <div id="me"></div>
+      <div id="hand"></div>
+      <div id="below">
+        <button id="historyBtn" disabled>🔍 Tricks this round (<span id="histCount">0</span>)</button>
+        <button id="logBtn">📜 Game log</button>
+      </div>
+    </section>
+  </main>
+  <button id="leaveBtn" class="hidden" title="Leave to the main screen">⌂ Leave</button>
+  <button id="settingsBtn" title="Table &amp; card colors" aria-label="Settings">⚙</button>
+  <dialog id="settings">
+    <h3>Table color</h3>
+    <div id="tableSwatches" class="swatches"></div>
+    <h3>Card back</h3>
+    <div id="backSwatches" class="swatches"></div>
+    <div class="dialog-actions"><button id="settingsClose" class="primary">Done</button></div>
+  </dialog>
+  <dialog id="replay">
+    <div class="replay-head">
+      <h3 id="replayTitle">Trick</h3>
+      <button id="replayClose" class="link" aria-label="Close">✕</button>
+    </div>
+    <div class="replay-body">
+      <button id="replayPrev" class="nav" aria-label="Previous trick">‹</button>
+      <div id="replayBoard"></div>
+      <button id="replayNext" class="nav" aria-label="Next trick">›</button>
+    </div>
+    <p id="replayWinner"></p>
+  </dialog>
+  <dialog id="logDialog">
+    <div class="replay-head">
+      <h3>Game log</h3>
+      <button id="logClose" class="link" aria-label="Close">✕</button>
+    </div>
+    <ul id="log"></ul>
+  </dialog>
+  <div id="toast" class="hidden"></div>
+  <script src="/socket.io/socket.io.js"></script>
+  <script src="client.js"></script>
+</body>
+</html>
