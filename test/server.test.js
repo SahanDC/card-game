@@ -26,6 +26,8 @@ async function playGame(url, { mode, target, playerId }) {
         }
         return;
       }
+      // Alone against bots, you get the first card of the game.
+      if (s.round === 1) assert.equal(s.firstSeat, s.mySeat);
       if (s.phase === 'gameOver') return resolve(s);
       if (s.phase === 'roundEnd') return client.emit('nextRound');
       if (s.turn !== s.mySeat) return;

@@ -246,7 +246,10 @@ io.on('connection', (socket) => {
     const n = room.seats.length;
     if (room.seats.some((p) => p === null)) return fail(`Need ${n} players (add bots to fill seats).`);
     if (room.game && room.game.phase !== 'gameOver') return;
-    room.game = createGame(room.mode, { target: room.target, firstSeat: Math.floor(Math.random() * n) });
+    // Playing alone against bots: you always get the first card. Otherwise it's random.
+    const humans = room.seats.map((p, i) => (p.isBot ? -1 : i)).filter((i) => i >= 0);
+    const firstSeat = humans.length === 1 ? humans[0] : Math.floor(Math.random() * n);
+    room.game = createGame(room.mode, { target: room.target, firstSeat });
     room.game.startRound();
     broadcast(room);
   });

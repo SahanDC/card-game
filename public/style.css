@@ -184,12 +184,7 @@ button.card:hover { background: #fff; }
   #hand .card.trump:hover { box-shadow: 0 0 0 2px #f0c24b, 0 14px 24px #000a, 0 0 22px #f0c24b; }
   #hand .card.disabled:hover { translate: 0 calc(var(--arc, 0px) - 8px); scale: 1; }
 }
-/* Touch: first tap lifts a card, second tap plays it. */
-#hand .card.selected {
-  translate: 0 calc(var(--arc, 0px) - 34px); scale: 1.08; z-index: 6;
-  box-shadow: 0 0 0 3px #fff, 0 0 20px #fff9, 0 14px 24px #000a;
-}
-#hand.my-turn .card:not(.disabled):not(.selected) { animation: nudge 2.5s ease-in-out infinite; }
+#hand.my-turn .card:not(.disabled) { animation: nudge 2.5s ease-in-out infinite; }
 #hand.my-turn .card:not(.disabled):hover { animation: none; }
 @keyframes nudge { 50% { transform: translateY(-4px); } }
 .tap-hint { font-size: .8rem; opacity: .85; }

@@ -131,24 +131,11 @@ const seenTrickCards = new Set(); // "round:seat:card"
 let collect = { key: null, start: 0 }; // trick currently being swept to its winner
 let deal = { round: null, start: 0, animate: false };
 let sortTimer = null;
-// Touch screens: the first tap lifts a card, a second tap plays it (cards overlap, so this avoids mis-taps).
-const TOUCH = matchMedia('(hover: none)').matches;
-let selectedCard = null;
 function turnMsg() {
-  if (!TOUCH) return '<b>Your turn</b> — play a card.';
-  return selectedCard
-    ? '<b>Your turn</b> — <span class="tap-hint">tap the raised card again to play it</span>'
-    : '<b>Your turn</b> — tap a card';
+  return '<b>Your turn</b> — play a card.';
 }
 
 function tapCard(card) {
-  if (TOUCH && selectedCard !== card) {
-    selectedCard = card;
-    for (const el of $('hand').children) el.classList.toggle('selected', el.dataset.card === card);
-    renderActions();
-    return;
-  }
-  selectedCard = null;
   socket.emit('play', card);
 }
 let prevTricks = [0, 0, 0];
@@ -697,7 +684,6 @@ function renderTable() {
     const earlier = new Set(s.dealOrder.slice(0, deal.fromIndex));
     order = [...s.hand.filter((c) => earlier.has(c)), ...s.dealOrder.slice(deal.fromIndex).filter((c) => s.hand.includes(c))];
   }
-  if (!myTurnToPlay || !s.hand.includes(selectedCard)) selectedCard = null;
   const count = order.length;
   const mid = (count - 1) / 2;
   const tilt = Math.min(5, 34 / Math.max(count, 1)); // degrees between neighbours
@@ -712,7 +698,6 @@ function renderTable() {
     const d = i - mid;
     el.style.setProperty('--rot', `${(d * tilt).toFixed(2)}deg`);
     el.style.setProperty('--arc', `${(d * d * drop).toFixed(1)}px`);
-    if (card === selectedCard) el.classList.add('selected');
     if (noPlaysYet) animateDeal(el, me, s.dealOrder.indexOf(card));
     hand.append(el);
   });
