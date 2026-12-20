@@ -319,6 +319,10 @@ button.suit:hover:not(:disabled) { background: #fff; transform: translateY(-3px)
 .mode-name { font-weight: 700; font-size: 1.05rem; }
 .mode-desc { font-size: .8rem; opacity: .85; line-height: 1.35; }
 .target-row { flex-direction: row; align-items: center; justify-content: space-between; }
+.level-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.level-picker { display: flex; gap: 6px; }
+.level { padding: 9px 14px; }
+.level.selected { border-color: #f0c24b; background: #f0c24b33; font-weight: 700; }
 .stepper { display: inline-flex; align-items: center; gap: 6px; }
 .stepper input { width: 70px; text-align: center; font-size: 1.1rem; font-weight: 700; }
 .stepper .step { width: 40px; height: 40px; padding: 0; font-size: 1.3rem; }

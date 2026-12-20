@@ -20,6 +20,14 @@ The bidder never loses points. If two players reach the target level, play conti
 
 Pick the mode and points to win on the home screen. You can change them in the room before starting, or after a game ends. Switching between 3- and 4-player modes resizes the table.
 
+**Bot levels** (default Medium; pick one on the home screen, in the room, or after a game ends):
+
+- Easy: follows simple rules and is sometimes careless
+- Medium: imagines a few possible deals before each move
+- Hard: imagines up to 200 possible deals and plays the last few tricks perfectly
+
+Bots never look at hidden cards. A bot that takes over for a player who left uses the same level.
+
 ## Run locally
 
 ```

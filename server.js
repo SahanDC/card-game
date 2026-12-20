@@ -40,18 +40,20 @@ function newCode() {
 }
 
 const cleanMode = (m) => (MODES[m] ? m : DEFAULT_MODE);
+const cleanLevel = (l) => (Object.hasOwn(bot.LEVELS, l) ? l : bot.DEFAULT_LEVEL);
 const cleanTarget = (t) => {
   const n = Math.round(Number(t));
   return Number.isFinite(n) ? Math.min(TARGET_MAX, Math.max(TARGET_MIN, n)) : 10;
 };
 
-function createRoom({ mode, target } = {}) {
+function createRoom({ mode, target, level } = {}) {
   const m = cleanMode(mode);
   const room = {
     code: newCode(),
     seats: Array(MODES[m].players).fill(null), // { id, name, isBot, socketId }
     mode: m,
     target: cleanTarget(target ?? 10),
+    level: cleanLevel(level), // how well the bots play
     game: null,
     botTimer: null,
     lastActive: Date.now(),
@@ -88,6 +90,7 @@ function viewFor(room, seat) {
     target: g ? g.target : room.target,
     nextMode: room.mode, // settings for the next game, editable in the lobby
     nextTarget: room.target,
+    level: room.level,
   };
   if (!g || g.phase === 'waiting') return base;
   return {
@@ -145,9 +148,9 @@ function scheduleBot(room) {
   room.botTimer = setTimeout(() => {
     const seat = g.turn;
     try {
-      if (g.phase === 'bidding') g.bid(seat, bot.chooseBid(g, seat));
-      else if (g.phase === 'trump') g.chooseTrump(seat, bot.chooseTrump(g, seat));
-      else if (g.phase === 'playing') g.play(seat, bot.choosePlay(g, seat));
+      if (g.phase === 'bidding') g.bid(seat, bot.chooseBid(g, seat, room.level));
+      else if (g.phase === 'trump') g.chooseTrump(seat, bot.chooseTrump(g, seat, room.level));
+      else if (g.phase === 'playing') g.play(seat, bot.choosePlay(g, seat, room.level));
     } catch (e) {
       console.error('Bot error', e);
       return;
@@ -187,13 +190,13 @@ io.on('connection', (socket) => {
   // Strip HTML-significant characters so names are always safe to display.
   const cleanName = (n) => String(n || '').replace(/[<>&"'`]/g, '').trim().slice(0, 16) || 'Player';
 
-  socket.on('create', ({ name, playerId: id, mode, target }) => {
+  socket.on('create', ({ name, playerId: id, mode, target, level }) => {
     if (!id) return fail('Missing player id.');
-    attach(createRoom({ mode, target }), id, cleanName(name));
+    attach(createRoom({ mode, target, level }), id, cleanName(name));
   });
 
-  // Change game mode / target score; only between games.
-  socket.on('setOptions', ({ mode, target } = {}) => {
+  // Change game mode / target score / bot level; only between games.
+  socket.on('setOptions', ({ mode, target, level } = {}) => {
     if (!room || mySeat() === -1) return;
     if (room.game && room.game.phase !== 'gameOver') return fail('Finish this game first.');
     if (mode !== undefined) {
@@ -212,6 +215,7 @@ io.on('connection', (socket) => {
       room.mode = m;
     }
     if (target !== undefined) room.target = cleanTarget(target);
+    if (level !== undefined) room.level = cleanLevel(level);
     broadcast(room);
   });
 

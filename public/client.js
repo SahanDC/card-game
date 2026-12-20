@@ -22,9 +22,11 @@ const MODES = {
   '7of12': { name: 'Seven of Twelve', cards: 'A K Q J 10 9 8 7 6', deck: 36, handSize: 12, minBid: 7, deal: '4, then 4, then 4' },
   omi: { name: 'Omi', cards: 'A K Q J 10 9 8 7', deck: 32, handSize: 8, players: 4, teams: true, deal: '4, then 4' },
 };
+const LEVELS = { easy: 'Easy', medium: 'Medium', hard: 'Hard' }; // how well the bots play
 const home = {
   mode: MODES[localStorage.getItem('mode')] ? localStorage.getItem('mode') : '5of8',
   target: Number(localStorage.getItem('target')) || 10,
+  level: LEVELS[localStorage.getItem('level')] ? localStorage.getItem('level') : 'medium',
 };
 const clampTarget = (n) => Math.min(50, Math.max(3, Math.round(Number(n)) || 10));
 
@@ -64,15 +66,24 @@ function renderHome() {
     b.classList.toggle('selected', on);
     b.setAttribute('aria-checked', on);
   }
+  for (const b of document.querySelectorAll('.level')) {
+    const on = b.dataset.level === home.level;
+    b.classList.toggle('selected', on);
+    b.setAttribute('aria-pressed', on);
+  }
   $('target').value = home.target;
   $('quick').textContent = `Play vs ${(m.players || 3) - 1} bots`;
   $('rulesList').innerHTML = rulesFor(home.mode, home.target).map((r) => `<li>${r}</li>`).join('');
   localStorage.setItem('mode', home.mode);
   localStorage.setItem('target', home.target);
+  localStorage.setItem('level', home.level);
 }
 
 for (const b of document.querySelectorAll('.mode-card')) {
   b.onclick = () => { home.mode = b.dataset.mode; renderHome(); };
+}
+for (const b of document.querySelectorAll('.level')) {
+  b.onclick = () => { home.level = b.dataset.level; renderHome(); };
 }
 for (const b of document.querySelectorAll('.step')) {
   b.onclick = () => { home.target = clampTarget(home.target + Number(b.dataset.step)); renderHome(); };
@@ -240,9 +251,9 @@ function cardEl(card, { onClick, disabled, trump } = {}) {
 // ---- Home ----
 $('quick').onclick = () => {
   quickStart = true;
-  socket.emit('create', { name: name(), playerId, mode: home.mode, target: home.target });
+  socket.emit('create', { name: name(), playerId, mode: home.mode, target: home.target, level: home.level });
 };
-$('create').onclick = () => socket.emit('create', { name: name(), playerId, mode: home.mode, target: home.target });
+$('create').onclick = () => socket.emit('create', { name: name(), playerId, mode: home.mode, target: home.target, level: home.level });
 $('join').onclick = () => socket.emit('join', { code: $('code').value, name: name(), playerId });
 $('code').addEventListener('keydown', (e) => e.key === 'Enter' && $('join').onclick());
 
@@ -250,6 +261,7 @@ $('code').addEventListener('keydown', (e) => e.key === 'Enter' && $('join').oncl
 $('addBot').onclick = () => socket.emit('addBot');
 $('lobbyMode').onchange = () => socket.emit('setOptions', { mode: $('lobbyMode').value });
 $('lobbyTarget').onchange = () => socket.emit('setOptions', { target: clampTarget($('lobbyTarget').value) });
+$('lobbyLevel').onchange = () => socket.emit('setOptions', { level: $('lobbyLevel').value });
 $('start').onclick = () => socket.emit('start');
 // Leave to the main screen at any time. Mid-game, a bot keeps your seat warm.
 function leaveRoom() {
@@ -323,6 +335,7 @@ function renderLobby() {
   show('lobby');
   $('lobbyCode').textContent = state.code;
   $('lobbyMode').value = state.nextMode;
+  $('lobbyLevel').value = state.level;
   if (document.activeElement !== $('lobbyTarget')) $('lobbyTarget').value = state.nextTarget;
   const link = `${location.origin}${location.pathname}?room=${state.code}`;
   $('shareLink').textContent = link;
@@ -844,10 +857,13 @@ function renderActions() {
       // Next game's settings.
       const opts = document.createElement('div');
       opts.className = 'next-options';
-      opts.innerHTML = `<label>Next game <select>${Object.entries(MODES).map(([id, m]) =>
+      opts.innerHTML = `<label>Next game <select class="next-mode">${Object.entries(MODES).map(([id, m]) =>
         `<option value="${id}"${id === s.nextMode ? ' selected' : ''}>${m.name}</option>`).join('')}</select></label>
-        <label>Points to win <input type="number" min="3" max="50" value="${s.nextTarget}" /></label>`;
-      opts.querySelector('select').onchange = (e) => socket.emit('setOptions', { mode: e.target.value });
+        <label>Points to win <input type="number" min="3" max="50" value="${s.nextTarget}" /></label>
+        <label>Bots <select class="next-level">${Object.entries(LEVELS).map(([id, label]) =>
+        `<option value="${id}"${id === s.level ? ' selected' : ''}>${label}</option>`).join('')}</select></label>`;
+      opts.querySelector('.next-mode').onchange = (e) => socket.emit('setOptions', { mode: e.target.value });
+      opts.querySelector('.next-level').onchange = (e) => socket.emit('setOptions', { level: e.target.value });
       opts.querySelector('input').onchange = (e) => socket.emit('setOptions', { target: clampTarget(e.target.value) });
       a.append(opts);
       btn('Play again', () => socket.emit('start'), 'primary');

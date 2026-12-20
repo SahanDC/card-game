@@ -36,6 +36,14 @@
           <button type="button" class="step" data-step="1" aria-label="More points">+</button>
         </span>
       </label>
+      <div class="level-row">
+        <span id="levelLabel">Bot level</span>
+        <div class="level-picker" role="group" aria-labelledby="levelLabel">
+          <button type="button" class="level" data-level="easy">Easy</button>
+          <button type="button" class="level" data-level="medium">Medium</button>
+          <button type="button" class="level" data-level="hard">Hard</button>
+        </div>
+      </div>
       <label>Your name <input id="name" maxlength="16" placeholder="Your name" /></label>
       <button id="quick" class="primary">Play vs 2 bots</button>
       <button id="create">Create room for friends</button>
@@ -61,6 +69,13 @@
           </select>
         </label>
         <label>Points to win <input id="lobbyTarget" type="number" min="3" max="50" /></label>
+        <label>Bots
+          <select id="lobbyLevel">
+            <option value="easy">Easy</option>
+            <option value="medium">Medium</option>
+            <option value="hard">Hard</option>
+          </select>
+        </label>
       </div>
       <ul id="seatList"></ul>
       <button id="addBot">Add bot</button>

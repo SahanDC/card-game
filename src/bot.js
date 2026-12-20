@@ -1,5 +1,23 @@
-// Simple heuristic bot.
+// Bot levels. Easy follows simple rules and is sometimes careless. Medium and Hard
+// think ahead (see search.js); Hard looks at far more possible deals and plays the
+// last few tricks perfectly.
 const { SUITS, RANKS, TRUMPS, suitOf, strength, beats, trickWinner } = require('./game');
+const { pickCard, pickBid, pickTrump } = require('./search');
+
+// samples = deals to imagine per decision; budget = most time to spend (ms);
+// solveAt = cards left in hand, by number of players, when play becomes exact.
+const LEVELS = {
+  easy: { name: 'Easy', careless: 0.25 },
+  medium: {
+    name: 'Medium', minGain: 0, solveAt: { 3: 0, 4: 0 },
+    play: { samples: 6, budget: 30 }, bid: { samples: 40, budget: 40 },
+  },
+  hard: {
+    name: 'Hard', minGain: 0, solveAt: { 3: 4, 4: 3 },
+    play: { samples: 200, budget: 80 }, bid: { samples: 300, budget: 100 },
+  },
+};
+const DEFAULT_LEVEL = 'medium';
 
 // Rough estimate of tricks a hand would take with a given trump.
 function estimateTricks(hand, trump) {
@@ -35,7 +53,7 @@ function bestTrump(hand, options = TRUMPS) {
   return { trump: best, estimate: bestVal };
 }
 
-function chooseBid(game, seat) {
+function easyBid(game, seat) {
   const { estimate } = bestTrump(game.hands[seat]);
   const canMake = Math.floor(estimate + 0.25);
   const options = game.validBids();
@@ -43,7 +61,7 @@ function chooseBid(game, seat) {
   return 0;
 }
 
-function chooseTrump(game, seat) {
+function easyTrump(game, seat) {
   // Omi has no "no trumps", and the caller only sees their first 4 cards.
   const options = game.mode.teams ? SUITS : TRUMPS;
   return bestTrump(game.visibleHand(seat), options).trump;
@@ -66,8 +84,9 @@ function isBoss(game, card, seat) {
   return true;
 }
 
-function choosePlay(game, seat) {
+function easyPlay(game, seat, rng) {
   const legal = game.legalCards(seat);
+  if (rng() < LEVELS.easy.careless) return legal[Math.floor(rng() * legal.length)];
   const trump = game.trump;
   const trick = game.currentTrick;
 
@@ -96,4 +115,11 @@ function choosePlay(game, seat) {
   return lowest(legal, trump);
 }
 
-module.exports = { chooseBid, chooseTrump, choosePlay, estimateTricks };
+const chooseBid = (game, seat, level = DEFAULT_LEVEL, rng = Math.random) =>
+  (level === 'easy' ? easyBid(game, seat) : pickBid(game, seat, LEVELS[level], rng));
+const chooseTrump = (game, seat, level = DEFAULT_LEVEL, rng = Math.random) =>
+  (level === 'easy' ? easyTrump(game, seat) : pickTrump(game, seat, LEVELS[level], rng));
+const choosePlay = (game, seat, level = DEFAULT_LEVEL, rng = Math.random) =>
+  (level === 'easy' ? easyPlay(game, seat, rng) : pickCard(game, seat, LEVELS[level], rng));
+
+module.exports = { LEVELS, DEFAULT_LEVEL, chooseBid, chooseTrump, choosePlay };

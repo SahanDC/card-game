@@ -10,7 +10,7 @@ const { server, io } = require('../server');
 const { io: connect } = require('socket.io-client');
 
 // One human client + two bots play a whole game. Returns the final state.
-async function playGame(url, { mode, target, playerId }) {
+async function playGame(url, { mode, target, playerId, level }) {
   const client = connect(url, { transports: ['websocket'] });
   const errors = [];
   client.on('errorMsg', (m) => errors.push(m));
@@ -40,18 +40,20 @@ async function playGame(url, { mode, target, playerId }) {
     });
   });
 
-  client.emit('create', { name: 'Tester', playerId, mode, target });
+  client.emit('create', { name: 'Tester', playerId, mode, target, level });
   const final = await done;
   client.close();
   return { final, errors };
 }
 
 test('full games over sockets in both modes', { timeout: 60000 }, async (t) => {
+  t.after(() => { io.close(); server.close(); }); // also when a test fails
   if (!server.listening) await once(server, 'listening');
   const url = `http://localhost:${server.address().port}`;
 
   await t.test('Five of Eight to 10', async () => {
-    const { final, errors } = await playGame(url, { mode: '5of8', target: 10, playerId: 'p1' });
+    const { final, errors } = await playGame(url, { mode: '5of8', target: 10, playerId: 'p1', level: 'hard' });
+    assert.equal(final.level, 'hard');
     assert.equal(final.mode.id, '5of8');
     assert.equal(final.target, 10);
     assert.ok(final.seats[final.winner].score >= 10);
@@ -59,7 +61,8 @@ test('full games over sockets in both modes', { timeout: 60000 }, async (t) => {
   });
 
   await t.test('Seven of Twelve to 7', async () => {
-    const { final, errors } = await playGame(url, { mode: '7of12', target: 7, playerId: 'p2' });
+    const { final, errors } = await playGame(url, { mode: '7of12', target: 7, playerId: 'p2', level: 'nonsense' });
+    assert.equal(final.level, 'medium', 'unknown levels fall back to Medium');
     assert.equal(final.mode.id, '7of12');
     assert.equal(final.mode.handSize, 12);
     assert.equal(final.target, 7);
@@ -68,7 +71,8 @@ test('full games over sockets in both modes', { timeout: 60000 }, async (t) => {
   });
 
   await t.test('Omi (4 players, teams) to 10', async () => {
-    const { final, errors } = await playGame(url, { mode: 'omi', target: 10, playerId: 'p3' });
+    const { final, errors } = await playGame(url, { mode: 'omi', target: 10, playerId: 'p3', level: 'easy' });
+    assert.equal(final.level, 'easy');
     assert.equal(final.mode.id, 'omi');
     assert.equal(final.seats.length, 4);
     assert.ok(final.teamScores[final.winnerTeam] >= 10);
@@ -108,6 +112,7 @@ test('full games over sockets in both modes', { timeout: 60000 }, async (t) => {
     const final = await new Promise((resolve) => {
       let started = false;
       let left = false;
+      let acted = '';
       b.on('state', (s) => {
         if (s.phase === 'lobby') {
           if (!started && s.seats.filter(Boolean).length === 2) {
@@ -121,6 +126,10 @@ test('full games over sockets in both modes', { timeout: 60000 }, async (t) => {
         if (s.phase === 'gameOver') return resolve(s);
         if (s.phase === 'roundEnd') return b.emit('nextRound');
         if (s.turn !== s.mySeat) return;
+        // The leave re-sends the current state: act only once per turn.
+        const turn = JSON.stringify([s.round, s.phase, s.bids, s.history.length, s.currentTrick]);
+        if (turn === acted) return;
+        acted = turn;
         if (s.phase === 'bidding') b.emit('bid', 0);
         else if (s.phase === 'trump') b.emit('trump', 'NT');
         else if (s.phase === 'playing') b.emit('play', s.legal[0]);
@@ -140,7 +149,4 @@ test('full games over sockets in both modes', { timeout: 60000 }, async (t) => {
     a.close();
     b.close();
   });
-
-  io.close();
-  server.close();
 });
