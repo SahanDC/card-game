@@ -4,10 +4,12 @@ Online trick-taking card games: **Five of Eight**, **Seven of Twelve** and **Omi
 
 Five of Eight and Seven of Twelve are bidding games for 3 players. Bid how many tricks you can take, then play alone against the other two. The points needed to win can be set from 3 to 50 (default 10).
 
-| Mode | Cards | Hand | Deal | Bids | Make it | Go down |
+| Mode | Cards | Hand | Deal | Bids | Bidder makes it | Bidder fails: each defender gets |
 |---|---|---|---|---|---|---|
-| Five of Eight | A K Q J 10 9 (24) | 8 | 3-2-3 | 5–8 | +2 … +5 | −1 … −4 |
-| Seven of Twelve | A K Q J 10 9 8 7 6 (36) | 12 | 4-4-4 | 7–12 | +2 … +7 | −1 … −6 |
+| Five of Eight | A K Q J 10 9 (24) | 8 | 3-2-3 | 5–8 | +2 … +5 | +1 … +4 |
+| Seven of Twelve | A K Q J 10 9 8 7 6 (36) | 12 | 4-4-4 | 7–12 | +2 … +7 | +1 … +6 |
+
+The bidder never loses points. If two players reach the target level, play continues until one is ahead.
 
 **Omi** (4 players, partners sit opposite each other): A K Q J 10 9 8 7 (32 cards), 8 each, dealt 4 then 4. The first-card player calls trumps after seeing their first 4 cards. A team needs 5 of 8 tricks:
 

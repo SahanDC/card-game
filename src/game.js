@@ -33,8 +33,9 @@ function shuffle(arr, rng = Math.random) {
   return arr;
 }
 
-// Win/loss points. The smallest bid wins 2 / loses 1, and each step up adds 1 to both.
-// Five of Eight: 5→+2/-1 … 8→+5/-4.  Seven of Twelve: 7→+2/-1 … 12→+7/-6.
+// Points for a bid: the bidder gets winPoints if they make it; if they fail, each
+// defender gets lossPoints (the bidder loses nothing). Each step up adds 1 to both.
+// Five of Eight: 5→2/1 … 8→5/4.  Seven of Twelve: 7→2/1 … 12→7/6.
 const winPoints = (bid, minBid = MIN_BID) => bid - minBid + 2;
 const lossPoints = (bid, minBid = MIN_BID) => bid - minBid + 1;
 
@@ -210,13 +211,17 @@ class Game {
   endRound(made) {
     const d = this.declarer;
     const { minBid } = this.mode;
-    const delta = made ? winPoints(this.highBid, minBid) : -lossPoints(this.highBid, minBid);
-    this.scores[d] += delta;
-    this.roundResult = { declarer: d, bid: this.highBid, made, delta, declarerTricks: this.tricks[d] };
-    this.addLog(`{p${d}} took ${this.tricks[d]} of ${this.highBid} and ${made ? 'made it' : 'went down'} (${delta > 0 ? '+' : ''}${delta}).`);
-    if (this.scores[d] >= this.target) {
+    const points = made ? winPoints(this.highBid, minBid) : lossPoints(this.highBid, minBid);
+    const scorers = made ? [d] : [0, 1, 2].filter((p) => p !== d);
+    for (const p of scorers) this.scores[p] += points;
+    this.roundResult = { declarer: d, bid: this.highBid, made, points, scorers, declarerTricks: this.tricks[d] };
+    this.addLog(`{p${d}} took ${this.tricks[d]} of ${this.highBid} and ${made ? `made it (+${points})` : `went down. ${scorers.map((p) => `{p${p}}`).join(' & ')} get +${points} each`}.`);
+    // Both defenders can reach the target together: highest score wins, a tie plays on.
+    const best = Math.max(...this.scores);
+    const leaders = [0, 1, 2].filter((p) => this.scores[p] === best);
+    if (best >= this.target && leaders.length === 1) {
       this.phase = 'gameOver';
-      this.winner = d;
+      this.winner = leaders[0];
     } else {
       this.phase = 'roundEnd';
     }

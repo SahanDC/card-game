@@ -162,8 +162,35 @@ test('Seven of Twelve: defenders setting the bid ends the round', () => {
   g.chooseTrump(0, 'NT');
   while (g.phase === 'playing') g.play(g.turn, g.legalCards(g.turn)[0]);
   const r = g.roundResult;
-  assert.equal(r.delta, r.made ? 2 : -1);
+  assert.equal(r.points, r.made ? 2 : 1);
+  assert.deepEqual(g.scores, r.made ? [2, 0, 0] : [0, 1, 1]);
   if (!r.made) assert.equal(g.tricks[1] + g.tricks[2], 6, 'ends as soon as defenders take 6 of 12');
+});
+
+// Finish a round directly with given starting scores.
+function finish(scores, { bid, made, declarer = 0 }) {
+  const g = new Game({ target: 10 });
+  g.startRound();
+  Object.assign(g, { scores: [...scores], declarer, highBid: bid, phase: 'playing' });
+  g.endRound(made);
+  return g;
+}
+
+test('failed bid: each defender gets the points, the bidder loses nothing', () => {
+  for (const [bid, pts] of [[5, 1], [6, 2], [7, 3], [8, 4]]) {
+    assert.deepEqual(finish([3, 0, 1], { bid, made: false }).scores, [3, pts, 1 + pts]);
+  }
+  assert.deepEqual(finish([3, 0, 1], { bid: 8, made: true }).scores, [8, 0, 1]);
+});
+
+test('defenders can win; highest score wins and a tie plays on', () => {
+  const one = finish([0, 9, 3], { bid: 5, made: false });
+  assert.equal(one.phase, 'gameOver');
+  assert.equal(one.winner, 1);
+  assert.equal(finish([0, 8, 9], { bid: 6, made: false }).winner, 2);
+  const tie = finish([0, 9, 9], { bid: 5, made: false });
+  assert.equal(tie.phase, 'roundEnd');
+  assert.equal(tie.winner, null);
 });
 
 test('target score is configurable', () => {

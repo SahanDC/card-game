@@ -43,14 +43,14 @@ function rulesFor(id, target) {
   const bids = [];
   for (let b = m.minBid; b <= m.handSize; b++) bids.push(b);
   const win = bids.map((b) => `${b} → +${b - m.minBid + 2}`).join(', ');
-  const lose = bids.map((b) => `${b} → −${b - m.minBid + 1}`).join(', ');
+  const lose = bids.map((b) => `${b} → +${b - m.minBid + 1}`).join(', ');
   return [
     `Cards ${m.cards} of all four suits (${m.deck} cards). Each player gets ${m.handSize}, dealt ${m.deal}.`,
     `Bidding starts with the player who got the first card. Bid how many of the ${m.handSize} tricks you will take (${m.minBid}–${m.handSize}), or pass. Each bid must be higher than the last. Once you pass, you are out of the bidding.`,
     'The highest bidder plays alone against the other two and chooses trumps (or no trumps).',
     'The player who got the first card always leads the first trick. You must follow the suit led if you can. Highest trump wins, otherwise highest card of the suit led. The trick winner leads next.',
-    `Make your bid: ${win}. Fail: ${lose}.`,
-    `If nobody bids, the round is abandoned with no points, and the next player gets the first card. First to ${target} points wins.`,
+    `Make your bid and you score: ${win}. Fail and each defender scores instead: ${lose}. The bidder never loses points.`,
+    `If nobody bids, the round is abandoned with no points, and the next player gets the first card. First to ${target} points wins. If two players get there level, play continues until one is ahead.`,
   ];
 }
 
@@ -826,7 +826,13 @@ function renderActions() {
       msg(`<b>Round abandoned</b>: nobody could take ${s.mode.minBid} of ${s.mode.handSize}. No points change.`);
     } else {
       const who = s.seats[r.declarer].name;
-      msg(`<b>${who}</b> bid ${r.bid}, took ${r.declarerTricks} — ${r.made ? 'made it' : 'went down'} (${r.delta > 0 ? '+' : ''}${r.delta}).`);
+      const outcome = r.made
+        ? `made it (<b>+${r.points}</b>)`
+        : `went down. ${r.scorers.map((p) => s.seats[p].name).join(' & ')} get <b>+${r.points}</b> each`;
+      msg(`<b>${who}</b> bid ${r.bid}, took ${r.declarerTricks} — ${outcome}.`);
+      if (s.phase === 'roundEnd' && Math.max(...s.seats.map((p) => p.score)) >= s.target) {
+        msg('Tied at the top — play on until someone is ahead.');
+      }
     }
     if (s.phase === 'gameOver') {
       if (isTeams(s)) {
